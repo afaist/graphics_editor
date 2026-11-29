@@ -44,6 +44,7 @@ class ShapeType(Enum):
     TRAPEZOID_ISOSCELES = "trapezoid_isosceles"
     TRAPEZOID = "trapezoid"
     ANGLE = "angle"
+    ANGLE_CENTRAL = "angle_central"
     FORMULA = "formula"
     GRAPH = "graph"
     REGULAR_TRIANGLE = "regular_triangle"
@@ -853,6 +854,7 @@ SHAPE_NAMES_RU: dict[str, str] = {
     "trapezoid_isosceles": "Равнобедренная трапеция",
     "trapezoid": "Трапеция",
     "angle": "Угол",
+    "angle_central": "Центральный угол",
     "formula": "Формула",
     "graph": "График",
     "regular_triangle": "Правильный треугольник",

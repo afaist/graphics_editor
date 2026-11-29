@@ -38,6 +38,7 @@ class ToolType(Enum):
     ANGLE_ADJACENT = "angle_adjacent"
     ANGLE_VERTICAL = "angle_vertical"
     ANGLE_TRANSVERSAL = "angle_transversal"
+    ANGLE_CENTRAL = "angle_central"
     FORMULA = "formula"
     GRAPH_LINEAR = "graph_linear"
     GRAPH_QUADRATIC = "graph_quadratic"

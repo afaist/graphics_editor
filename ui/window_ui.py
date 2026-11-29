@@ -359,7 +359,9 @@ class UIManager:
         btn = QPushButton("Углы")
         btn.setCheckable(True)
         btn.setObjectName("angle")
-        btn.setToolTip("Угол — J\nСмежные углы — K\nВертикальные углы — X\nТрансверсаль — W")
+        btn.setToolTip(
+            "Угол — J\nСмежные углы — K\nВертикальные углы — X\nТрансверсаль — W\nЦентральный угол — C"
+        )
 
         # Создаём подменю
         menu = QMenu(btn)
@@ -373,6 +375,9 @@ class UIManager:
         menu.addAction(
             "Трансверсаль", lambda: mw._set_tool(ToolType.ANGLE_TRANSVERSAL)
         ).setShortcut("W")
+        menu.addAction(
+            "Центральный угол", lambda: mw._set_tool(ToolType.ANGLE_CENTRAL)
+        ).setShortcut("C")
         menu.addAction(
             "Вписанный угол на диаметре",
             lambda: mw._set_tool(ToolType.INSCRIBED_ANGLE_DIAMETER),

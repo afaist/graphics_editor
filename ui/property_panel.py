@@ -756,6 +756,12 @@ class PropertyPanel(QWidget):
                     self.spin_side_a.setValue(props.get("_side_a", 150))
                     self.spin_side_b.setValue(props.get("_side_b", 100))
                     self.spin_angle_deg.setValue(props.get("_angle_deg", 90))
+                elif shape_type == "angle_central":
+                    self._enable_angle_fields(True)
+                    self.spin_radius.setValue(props.get("_radius", 100))
+                    self.spin_angle_deg.setValue(props.get("_angle_deg", 90))
+                    self.spin_side_a.setEnabled(False)
+                    self.spin_side_b.setEnabled(False)
                 else:
                     self._enable_angle_fields(False)
             elif shape_type == "text":
@@ -1041,6 +1047,10 @@ class PropertyPanel(QWidget):
             result["_side_a"] = self.spin_side_a.value()
             result["_side_b"] = self.spin_side_b.value()
             result["_angle_deg"] = self.spin_angle_deg.value()
+        elif self.spin_radius.isEnabled():
+            # Центральный угол: только radius и angle_deg
+            result["_radius"] = self.spin_radius.value()
+            result["_angle_deg"] = self.spin_angle_deg.value()
 
         # Добавляем свойства шрифта текста, если выделен текст
         if self._selected_shape_type == "text" and self.combo_font_family.isEnabled():
@@ -1200,6 +1210,8 @@ class PropertyPanel(QWidget):
             self._selected_props["_side_b"] = self.spin_side_b.value()
         elif sender is self.spin_angle_deg:
             self._selected_props["_angle_deg"] = self.spin_angle_deg.value()
+        elif sender is self.spin_radius:
+            self._selected_props["_radius"] = self.spin_radius.value()
         self.properties_changed.emit(self._selected_props)
 
     # ------------------------------------------------------------------

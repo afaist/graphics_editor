@@ -701,6 +701,18 @@ class DialogManager:
                 angle_type="transversal",
             )
 
+        if tool_type == ToolType.ANGLE_CENTRAL:
+            from shapes.angle_shape import CentralAngleShape
+
+            return CentralAngleShape(
+                center=(pos.x(), pos.y()),
+                radius=params.get("radius", 100),
+                angle_deg=params.get("angle_deg", 90),
+                pen_color=pen_color,
+                pen_width=pen_width,
+                brush_color=brush_color,
+            )
+
         if tool_type == ToolType.CIRCLE:
             from shapes.circle_shape import CircleShape
 

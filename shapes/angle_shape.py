@@ -809,3 +809,400 @@ class AngleShape(BaseShape):
         obj._selected = data.get("selected", False)
         obj._rotation = data.get("rotation", 0.0)
         return obj
+
+
+class CentralAngleShape(BaseShape):
+    """Центральный угол — окружность с центром в вершине угла и двумя сторонами.
+
+    Параметры:
+        center: центр окружности (вершина угла)
+        radius: радиус окружности
+        angle_deg: величина центрального угла (0..360)
+
+    Геометрия:
+        - Окружность с центром в center
+        - Первая сторона: горизонтально вправо от центра
+        - Вторая сторона: под углом angle_deg против часовой стрелки
+        - Точки пересечения сторон с окружностью — ручки для изменения угла
+    """
+
+    def __init__(
+        self,
+        center: tuple[float, float],
+        radius: float,
+        angle_deg: float,
+        pen_color: tuple[int, int, int] = (0, 0, 0),
+        pen_width: float = 2.0,
+        brush_color: tuple[int, int, int] | None = None,
+        selected: bool = False,
+    ):
+        super().__init__(pen_color, pen_width, brush_color, selected)
+        self._center = QPointF(center[0], center[1])
+        self._radius = max(radius, 10.0)
+        self._angle_deg = angle_deg % 360.0
+
+    def _get_shape_type(self) -> ShapeType:
+        return ShapeType.ANGLE_CENTRAL
+
+    # ------------------------------------------------------------------
+    # Свойства
+    # ------------------------------------------------------------------
+
+    @property
+    def center(self) -> QPointF:
+        return self._center
+
+    @property
+    def radius(self) -> float:
+        return self._radius
+
+    @radius.setter
+    def radius(self, value: float) -> None:
+        self._radius = max(value, 10.0)
+
+    @property
+    def angle_deg(self) -> float:
+        return self._angle_deg
+
+    @angle_deg.setter
+    def angle_deg(self, value: float) -> None:
+        self._angle_deg = value % 360.0
+
+    # ------------------------------------------------------------------
+    # Вычисляемые координаты
+    # ------------------------------------------------------------------
+
+    def intersection_a(self) -> QPointF:
+        """Точка пересечения первой стороны с окружностью (горизонтально вправо)."""
+        return QPointF(self._center.x() + self._radius, self._center.y())
+
+    def intersection_b(self) -> QPointF:
+        """Точка пересечения второй стороны с окружностью."""
+        rad = math.radians(self._angle_deg)
+        return QPointF(
+            self._center.x() + self._radius * math.cos(-rad),
+            self._center.y() + self._radius * math.sin(-rad),
+        )
+
+    # ------------------------------------------------------------------
+    # Отрисовка
+    # ------------------------------------------------------------------
+
+    def _rotation_center(self) -> tuple[float, float]:
+        return (self._center.x(), self._center.y())
+
+    def _draw_shape_content(self, painter: QPainter) -> None:
+        """Рисует окружность, две стороны и дугу с обозначением угла."""
+        c = self._center
+        r = self._radius
+
+        # Рисуем окружность
+        pen = QPen(self.pen_color, self.pen_width)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(c, r, r)
+
+        # Рисуем стороны (от центра до точек пересечения)
+        ia = self.intersection_a()
+        ib = self.intersection_b()
+        painter.drawLine(c, ia)
+        painter.drawLine(c, ib)
+
+        # Рисуем дугу угла
+        arc_pen = QPen(QColor(30, 144, 255), 1.5)  # DodgerBlue
+        painter.setPen(arc_pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+
+        start_16 = 0  # первая сторона горизонтально вправо = 0°
+        span_16 = int(self._angle_deg * 16)
+        rect = QRectF(
+            c.x() - r * 0.5,
+            c.y() - r * 0.5,
+            r,
+            r,
+        )
+        painter.drawArc(rect, start_16, span_16)
+
+        # Текст с градусной мерой на биссектрисе
+        text_radius = r * 0.32
+        bis_rad = -math.radians(self._angle_deg / 2.0)
+        tx = c.x() + text_radius * math.cos(bis_rad)
+        ty = c.y() + text_radius * math.sin(bis_rad)
+
+        angle_text = f"{self._angle_deg:.1f}°"
+        font = QFont()
+        font.setFamily("Arial")
+        font.setPointSizeF(9)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QColor(30, 144, 255))
+
+        text_rect = QRectF(tx - 20, ty - 9, 40, 18)
+        painter.drawText(
+            text_rect,
+            Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter,
+            angle_text,
+        )
+
+        # Буквенные обозначения точек
+        label_font = QFont()
+        label_font.setFamily("Arial")
+        label_font.setPointSizeF(11)
+        label_font.setBold(True)
+        painter.setFont(label_font)
+        painter.setPen(QColor(0, 0, 0))
+
+        # Центр — O (со смещением вниз-вправо)
+        offset_o = 10
+        text_rect_o = QRectF(c.x() + offset_o - 5, c.y() + offset_o - 8, 14, 14)
+        painter.drawText(
+            text_rect_o,
+            Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter,
+            "O",
+        )
+
+        # Точка A (горизонтально вправо) — смещение наружу
+        offset_a = 12
+        text_rect_a = QRectF(ia.x() + offset_a - 5, ia.y() - 8, 14, 14)
+        painter.drawText(
+            text_rect_a,
+            Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter,
+            "A",
+        )
+
+        # Точка B (под углом) — смещение наружу
+        rad = math.radians(self._angle_deg)
+        text_rect_b_x = ib.x() + offset_a * math.cos(-rad)
+        text_rect_b_y = ib.y() + offset_a * math.sin(-rad)
+        text_rect_b = QRectF(text_rect_b_x - 5, text_rect_b_y - 8, 14, 14)
+        painter.drawText(
+            text_rect_b,
+            Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter,
+            "B",
+        )
+
+        # Точки пересечения (видимые)
+        painter.setPen(QPen(QColor(30, 144, 255), 1))
+        painter.setBrush(QColor(30, 144, 255))
+        painter.drawEllipse(ia, 3, 3)
+        painter.drawEllipse(ib, 3, 3)
+
+        # Ручки выделения
+        if self._selected:
+            pen.setColor(QColor(0, 120, 255))
+            pen.setWidth(1)
+            painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for hx, hy in self._handle_positions():
+                painter.drawRect(int(hx) - 4, int(hy) - 4, 8, 8)
+
+    # ------------------------------------------------------------------
+    # Методы трансформации
+    # ------------------------------------------------------------------
+
+    def contains_point(self, point: QPointF) -> bool:
+        """Проверяет близость точки к окружности или сторонам."""
+        tolerance = max(self.pen_width / 2 + 5, 7.0)
+
+        # Проверка близости к окружности
+        dx = point.x() - self._center.x()
+        dy = point.y() - self._center.y()
+        dist_to_center = math.sqrt(dx * dx + dy * dy)
+        if abs(dist_to_center - self._radius) <= tolerance:
+            return True
+
+        # Проверка близости к сторонам
+        ia = self.intersection_a()
+        ib = self.intersection_b()
+        if self._point_to_segment_distance(point, self._center, ia) <= tolerance:
+            return True
+        if self._point_to_segment_distance(point, self._center, ib) <= tolerance:
+            return True
+
+        return False
+
+    @staticmethod
+    def _point_to_segment_distance(p: QPointF, a: QPointF, b: QPointF) -> float:
+        dx = b.x() - a.x()
+        dy = b.y() - a.y()
+        length_sq = dx * dx + dy * dy
+
+        if length_sq < 1e-10:
+            return math.sqrt((p.x() - a.x()) ** 2 + (p.y() - a.y()) ** 2)
+
+        t = ((p.x() - a.x()) * dx + (p.y() - a.y()) * dy) / length_sq
+        t = max(0.0, min(1.0, t))
+
+        proj_x = a.x() + t * dx
+        proj_y = a.y() + t * dy
+        return math.sqrt((p.x() - proj_x) ** 2 + (p.y() - proj_y) ** 2)
+
+    def move(self, dx: float, dy: float) -> None:
+        self._center.setX(self._center.x() + dx)
+        self._center.setY(self._center.y() + dy)
+
+    def rotate(self, angle: float, center: QPointF | None = None) -> None:
+        if center is None:
+            center = self._center
+        rad = math.radians(angle)
+        cos_a = math.cos(rad)
+        sin_a = math.sin(rad)
+        self._center = QPointF(
+            center.x()
+            + (self._center.x() - center.x()) * cos_a
+            - (self._center.y() - center.y()) * sin_a,
+            center.y()
+            + (self._center.x() - center.x()) * sin_a
+            + (self._center.y() - center.y()) * cos_a,
+        )
+
+    def scale(self, factor: float, center: QPointF | None = None) -> None:
+        self._radius *= factor
+        if self._radius < 10.0:
+            self._radius = 10.0
+
+    def bounding_rect(self) -> QRectF:
+        r = self._radius + max(self.pen_width / 2 + 8, 10)
+        return QRectF(
+            self._center.x() - r,
+            self._center.y() - r,
+            r * 2,
+            r * 2,
+        )
+
+    # ------------------------------------------------------------------
+    # Handles
+    # ------------------------------------------------------------------
+
+    def _handle_positions(self) -> list[tuple[float, float]]:
+        return [
+            (self._center.x(), self._center.y()),
+            (self.intersection_a().x(), self.intersection_a().y()),
+            (self.intersection_b().x(), self.intersection_b().y()),
+        ]
+
+    def get_handles(self) -> list[QPointF]:
+        return [
+            self._center,
+            self.intersection_a(),
+            self.intersection_b(),
+        ]
+
+    def get_handle_type(self, point: QPointF, tolerance: float = 5.0) -> HandleType:
+        for i, (hx, hy) in enumerate(self._handle_positions()):
+            dx = point.x() - hx
+            dy = point.y() - hy
+            if math.sqrt(dx * dx + dy * dy) <= tolerance:
+                if i == 0:
+                    return HandleType.TOP_LEFT
+                elif i == 1:
+                    return HandleType.BOTTOM_RIGHT
+                else:
+                    return HandleType.BOTTOM_CENTER
+        return HandleType.NONE
+
+    def apply_handle_transform(
+        self,
+        handle: HandleType,
+        point: QPointF,
+        mouse_pos: QPointF,
+        shift_pressed: bool = False,
+        vertex_index: int = -1,
+    ) -> None:
+        if handle == HandleType.TOP_LEFT:
+            # Перемещение центра
+            dx = mouse_pos.x() - self._center.x()
+            dy = mouse_pos.y() - self._center.y()
+            self.move(dx, dy)
+        elif handle == HandleType.BOTTOM_RIGHT:
+            # Изменение угла через первую точку пересечения
+            # Не используется для изменения угла, только для перемещения
+            dx = mouse_pos.x() - self._center.x()
+            dy = mouse_pos.y() - self._center.y()
+            # Обновляем радиус
+            self._radius = max(math.sqrt(dx * dx + dy * dy), 10.0)
+        elif handle == HandleType.BOTTOM_CENTER:
+            # Изменение угла через вторую точку пересечения
+            dx = mouse_pos.x() - self._center.x()
+            dy = mouse_pos.y() - self._center.y()
+            angle = math.degrees(math.atan2(-dy, dx))
+            if angle < 0:
+                angle += 360.0
+            self._angle_deg = angle % 360.0
+
+    # ------------------------------------------------------------------
+    # Позиция для undo
+    # ------------------------------------------------------------------
+
+    def get_position_data(self) -> dict:
+        return {
+            "center_x": self._center.x(),
+            "center_y": self._center.y(),
+            "radius": self._radius,
+            "angle_deg": self._angle_deg,
+        }
+
+    def restore_position_data(self, data: dict) -> None:
+        self._center.setX(data["center_x"])
+        self._center.setY(data["center_y"])
+        self._radius = data["radius"]
+        self._angle_deg = data["angle_deg"]
+
+    # ------------------------------------------------------------------
+    # Свойства для панели
+    # ------------------------------------------------------------------
+
+    def get_properties(self) -> dict:
+        d = super().get_properties()
+        d["_shape_type"] = self.shape_type.value
+        d["_radius"] = self._radius
+        d["_angle_deg"] = self._angle_deg
+        br = self.bounding_rect()
+        d["_x"] = br.left()
+        d["_y"] = br.top()
+        d["_width"] = br.width()
+        d["_height"] = br.height()
+        return d
+
+    def apply_properties(self, properties: dict) -> None:
+        super().apply_properties(properties)
+        if properties is None:
+            return
+        if "_radius" in properties:
+            self._radius = max(properties["_radius"], 10.0)
+        if "_angle_deg" in properties:
+            self._angle_deg = properties["_angle_deg"] % 360.0
+
+    # ------------------------------------------------------------------
+    # Сериализация
+    # ------------------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        d = super().to_dict()
+        d.update(
+            {
+                "center": {"x": self._center.x(), "y": self._center.y()},
+                "radius": self._radius,
+                "angle_deg": self._angle_deg,
+            }
+        )
+        return d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> CentralAngleShape:
+        center_data = data.get("center", {"x": 0.0, "y": 0.0})
+        center = (center_data.get("x", 0.0), center_data.get("y", 0.0))
+
+        obj = cls(
+            center=center,
+            radius=data.get("radius", 100.0),
+            angle_deg=data.get("angle_deg", 90.0),
+            pen_color=data["pen_color"],
+            brush_color=data.get("brush_color"),
+            pen_width=data.get("pen_width", 2.0),
+        )
+
+        obj.id = data.get("id", -1)
+        obj._selected = data.get("selected", False)
+        obj._rotation = data.get("rotation", 0.0)
+        return obj

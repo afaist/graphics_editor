@@ -31,6 +31,7 @@ ANGLE_TOOLS: tuple[str, ...] = (
     "angle_adjacent",
     "angle_vertical",
     "angle_transversal",
+    "angle_central",
     "inscribed_angle_diameter",
     "inscribed_angle_chord",
 )
@@ -122,6 +123,7 @@ class ActionManager:
         "angle_adjacent": "Смежные углы",
         "angle_vertical": "Вертикальные углы",
         "angle_transversal": "Трансверсаль",
+        "angle_central": "Центральный угол",
         "inscribed_angle_diameter": "Вписанный угол на диаметре",
         "inscribed_angle_chord": "Вписанный угол на хорде",
         "regular_pentagon": "Правильный пятиугольник",
@@ -565,6 +567,11 @@ class ActionManager:
                 result["_side_c"] = shape.side_c  # type: ignore[attr-defined]
             if hasattr(shape, "parallel_distance"):
                 result["_parallel_distance"] = shape.parallel_distance  # type: ignore[attr-defined]
+
+        # Для центрального угла добавляем дополнительные параметры
+        if shape_type_val == ShapeType.ANGLE_CENTRAL.value:
+            result["_radius"] = shape.radius  # type: ignore[attr-defined]
+            result["_angle_deg"] = shape.angle_deg  # type: ignore[attr-defined]
 
         # Для текста добавляем свойства шрифта
         if shape_type_val == ShapeType.TEXT.value:

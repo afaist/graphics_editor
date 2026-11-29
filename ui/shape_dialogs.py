@@ -762,6 +762,32 @@ class TransversalAngleParamDialog(ShapeParamDialog):
         }
 
 
+class CentralAngleParamDialog(ShapeParamDialog):
+    """Диалог ввода параметров центрального угла.
+
+    Параметры:
+        radius: радиус окружности
+        angle_deg: величина центрального угла (0..360)
+    """
+
+    def __init__(self, parent):
+        super().__init__(parent, "Параметры центрального угла")
+
+        self._radius_spin = self._create_double_spin("Радиус окружности:", 20, 500, 100)
+        self._angle_spin = self._create_double_spin("Угол (°):", 1, 359, 90)
+
+        # Подсказка
+        self._add_hint(
+            "Центральный угол: вершина в центре окружности, стороны пересекают окружность"
+        )
+
+    def get_params(self) -> dict:
+        return {
+            "radius": self._radius_spin.value(),
+            "angle_deg": self._angle_spin.value(),
+        }
+
+
 class RegularPolygonParamDialog(ShapeParamDialog):
     """Диалог ввода параметров правильного многоугольника."""
 
@@ -1067,6 +1093,8 @@ def create_dialog_for_tool(tool_type) -> ShapeParamDialog | None:
         ToolType.ANGLE_TRANSVERSAL,
     ):
         return AngleParamDialog(None)
+    elif tool_type == ToolType.ANGLE_CENTRAL:
+        return CentralAngleParamDialog(None)
     elif tool_type in (
         ToolType.REGULAR_TRIANGLE,
         ToolType.REGULAR_PENTAGON,

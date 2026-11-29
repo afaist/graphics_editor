@@ -46,7 +46,7 @@ class ShapeRegistry:
             TruncatedConeShape,
             TruncatedPyramidShape,
         )
-        from shapes.angle_shape import AngleShape
+        from shapes.angle_shape import AngleShape, CentralAngleShape
         from shapes.arc_shape import ArcShape
         from shapes.circle_shape import CircleShape
         from shapes.circumscribed_quadrilateral_shape import CircumscribedQuadrilateralShape
@@ -107,6 +107,7 @@ class ShapeRegistry:
             "trapezoid_isosceles": TrapezoidShape.from_dict,
             "trapezoid": TrapezoidShape.from_dict,
             "angle": AngleShape.from_dict,
+            "angle_central": CentralAngleShape.from_dict,
             "regular_triangle": RegularPolygonShape.from_dict,
             "square": RegularPolygonShape.from_dict,
             "regular_pentagon": RegularPolygonShape.from_dict,
@@ -169,7 +170,7 @@ class ShapeRegistry:
             TruncatedConeShape,
             TruncatedPyramidShape,
         )
-        from shapes.angle_shape import AngleShape
+        from shapes.angle_shape import AngleShape, CentralAngleShape
         from shapes.arc_shape import ArcShape
         from shapes.circle_shape import CircleShape
         from shapes.circumscribed_quadrilateral_shape import CircumscribedQuadrilateralShape
@@ -229,6 +230,7 @@ class ShapeRegistry:
                 "trapezoid_isosceles": TrapezoidShape,
                 "trapezoid": TrapezoidShape,
                 "angle": AngleShape,
+                "angle_central": CentralAngleShape,
                 "regular_triangle": RegularPolygonShape,
                 "square": RegularPolygonShape,
                 "regular_pentagon": RegularPolygonShape,
