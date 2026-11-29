@@ -529,6 +529,12 @@ class PropertyPanel(QWidget):
         self.h_angle_deg = h_ang
         layout.addLayout(h_ang)
 
+        # Чекбокс "Рисовать хорду" (для центрального угла)
+        self.chk_show_chord = QCheckBox("Рисовать хорду")
+        self.chk_show_chord.setVisible(False)
+        self.chk_show_chord.stateChanged.connect(self._on_angle_params_changed)
+        layout.addWidget(self.chk_show_chord)
+
         # Скрыть поля параметров угла по умолчанию
         self.lbl_angle_params.setVisible(False)
         for i in range(self.h_side_a.count()):
@@ -762,6 +768,7 @@ class PropertyPanel(QWidget):
                     self.spin_angle_deg.setValue(props.get("_angle_deg", 90))
                     self.spin_side_a.setEnabled(False)
                     self.spin_side_b.setEnabled(False)
+                    self.chk_show_chord.setChecked(props.get("_show_chord", False))
                 else:
                     self._enable_angle_fields(False)
             elif shape_type == "text":
@@ -860,6 +867,8 @@ class PropertyPanel(QWidget):
         self.spin_side_a.setEnabled(enabled)
         self.spin_side_b.setEnabled(enabled)
         self.spin_angle_deg.setEnabled(enabled)
+        self.chk_show_chord.setVisible(enabled)
+        self.chk_show_chord.setEnabled(enabled)
 
     def _enable_font_fields(self, enabled: bool) -> None:
         """Включить/отключить поля параметров шрифта."""
@@ -1212,6 +1221,8 @@ class PropertyPanel(QWidget):
             self._selected_props["_angle_deg"] = self.spin_angle_deg.value()
         elif sender is self.spin_radius:
             self._selected_props["_radius"] = self.spin_radius.value()
+        elif sender is self.chk_show_chord:
+            self._selected_props["_show_chord"] = self.chk_show_chord.isChecked()
         self.properties_changed.emit(self._selected_props)
 
     # ------------------------------------------------------------------

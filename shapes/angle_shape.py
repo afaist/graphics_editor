@@ -835,11 +835,13 @@ class CentralAngleShape(BaseShape):
         pen_width: float = 2.0,
         brush_color: tuple[int, int, int] | None = None,
         selected: bool = False,
+        show_chord: bool = False,
     ):
         super().__init__(pen_color, pen_width, brush_color, selected)
         self._center = QPointF(center[0], center[1])
         self._radius = max(radius, 10.0)
         self._angle_deg = angle_deg % 360.0
+        self._show_chord = show_chord
 
     def _get_shape_type(self) -> ShapeType:
         return ShapeType.ANGLE_CENTRAL
@@ -867,6 +869,14 @@ class CentralAngleShape(BaseShape):
     @angle_deg.setter
     def angle_deg(self, value: float) -> None:
         self._angle_deg = value % 360.0
+
+    @property
+    def show_chord(self) -> bool:
+        return self._show_chord
+
+    @show_chord.setter
+    def show_chord(self, value: bool) -> None:
+        self._show_chord = value
 
     # ------------------------------------------------------------------
     # Вычисляемые координаты
@@ -907,6 +917,13 @@ class CentralAngleShape(BaseShape):
         ib = self.intersection_b()
         painter.drawLine(c, ia)
         painter.drawLine(c, ib)
+
+        # Рисуем хорду между точками A и B
+        if self._show_chord:
+            chord_pen = QPen(self.pen_color, self.pen_width)
+            chord_pen.setDashPattern([5, 3])  # Пунктирная линия
+            painter.setPen(chord_pen)
+            painter.drawLine(ia, ib)
 
         # Рисуем дугу угла
         arc_pen = QPen(QColor(30, 144, 255), 1.5)  # DodgerBlue
@@ -1157,6 +1174,7 @@ class CentralAngleShape(BaseShape):
         d["_shape_type"] = self.shape_type.value
         d["_radius"] = self._radius
         d["_angle_deg"] = self._angle_deg
+        d["_show_chord"] = self._show_chord
         br = self.bounding_rect()
         d["_x"] = br.left()
         d["_y"] = br.top()
@@ -1172,6 +1190,8 @@ class CentralAngleShape(BaseShape):
             self._radius = max(properties["_radius"], 10.0)
         if "_angle_deg" in properties:
             self._angle_deg = properties["_angle_deg"] % 360.0
+        if "_show_chord" in properties:
+            self._show_chord = bool(properties["_show_chord"])
 
     # ------------------------------------------------------------------
     # Сериализация
@@ -1184,6 +1204,7 @@ class CentralAngleShape(BaseShape):
                 "center": {"x": self._center.x(), "y": self._center.y()},
                 "radius": self._radius,
                 "angle_deg": self._angle_deg,
+                "show_chord": self._show_chord,
             }
         )
         return d
@@ -1200,6 +1221,7 @@ class CentralAngleShape(BaseShape):
             pen_color=data["pen_color"],
             brush_color=data.get("brush_color"),
             pen_width=data.get("pen_width", 2.0),
+            show_chord=data.get("show_chord", False),
         )
 
         obj.id = data.get("id", -1)

@@ -768,6 +768,7 @@ class CentralAngleParamDialog(ShapeParamDialog):
     Параметры:
         radius: радиус окружности
         angle_deg: величина центрального угла (0..360)
+        show_chord: рисовать хорду между точками A и B
     """
 
     def __init__(self, parent):
@@ -775,6 +776,11 @@ class CentralAngleParamDialog(ShapeParamDialog):
 
         self._radius_spin = self._create_double_spin("Радиус окружности:", 20, 500, 100)
         self._angle_spin = self._create_double_spin("Угол (°):", 1, 359, 90)
+
+        # Чекбокс хорды
+        self._show_chord_cb = QCheckBox("Рисовать хорду")
+        self._show_chord_cb.setChecked(False)
+        self.params_layout.addRow("", self._show_chord_cb)
 
         # Подсказка
         self._add_hint(
@@ -785,6 +791,7 @@ class CentralAngleParamDialog(ShapeParamDialog):
         return {
             "radius": self._radius_spin.value(),
             "angle_deg": self._angle_spin.value(),
+            "show_chord": self._show_chord_cb.isChecked(),
         }
 
 

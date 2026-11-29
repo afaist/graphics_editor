@@ -711,6 +711,7 @@ class DialogManager:
                 pen_color=pen_color,
                 pen_width=pen_width,
                 brush_color=brush_color,
+                show_chord=params.get("show_chord", False),
             )
 
         if tool_type == ToolType.CIRCLE:
