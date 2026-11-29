@@ -1236,14 +1236,21 @@ class SimilarTrianglesParamDialog(ShapeParamDialog):
 
 
 class RhombusParamDialog(ShapeParamDialog):
-    """Диалог ввода параметров ромба."""
+    """Диалог ввода параметров ромба.
+
+    Параметры: длина стороны и меньший угол.
+    """
 
     def __init__(self, parent):
         super().__init__(parent, "Параметры ромба")
 
-        self._side_a_spin = self._create_double_spin("Полу-диагональ (dx):", 10, 2000, 100)
-        self._side_b_spin = self._create_double_spin("Полу-диагональ (dy):", 10, 2000, 75)
+        self._side_spin = self._create_double_spin("Сторона:", 10, 2000, 120)
+        self._angle_spin = self._create_double_spin("Меньший угол (°):", 5, 85, 60)
 
+        # Подсказка
+        self._add_hint("Ромб задаётся стороной и меньшим углом. Все стороны равны.")
+
+        # Дополнительные линии
         hlayout = QHBoxLayout()
         hlayout.setContentsMargins(30, 0, 0, 0)
 
@@ -1258,6 +1265,7 @@ class RhombusParamDialog(ShapeParamDialog):
         hlayout.addStretch()
         self.params_layout.addRow("", hlayout)
 
+        # Выбор вершины для высот
         self._height_vertex_combo = QComboBox()
         self._height_vertex_combo.addItem("Из всех вершин", -1)
         self._height_vertex_combo.addItem("Из вершины A", 0)
@@ -1267,13 +1275,24 @@ class RhombusParamDialog(ShapeParamDialog):
         self._height_vertex_combo.setCurrentIndex(0)
         self.params_layout.addRow("Высоты из:", self._height_vertex_combo)
 
+        # Выбор вершины для биссектрисы
+        self._bisector_vertex_combo = QComboBox()
+        self._bisector_vertex_combo.addItem("Не рисовать", -1)
+        self._bisector_vertex_combo.addItem("Из вершины A", 0)
+        self._bisector_vertex_combo.addItem("Из вершины B", 1)
+        self._bisector_vertex_combo.addItem("Из вершины C", 2)
+        self._bisector_vertex_combo.addItem("Из вершины D", 3)
+        self._bisector_vertex_combo.setCurrentIndex(0)
+        self.params_layout.addRow("Биссектриса из:", self._bisector_vertex_combo)
+
     def get_params(self) -> dict:
         return {
-            "side_a": self._side_a_spin.value(),
-            "side_b": self._side_b_spin.value(),
+            "side_a": self._side_spin.value(),
+            "angle_deg": self._angle_spin.value(),
             "show_heights": self._show_heights_cb.isChecked(),
             "show_diagonals": self._show_diagonals_cb.isChecked(),
             "height_from_vertex": self._height_vertex_combo.currentData(),
+            "bisector_vertex_index": self._bisector_vertex_combo.currentData(),
         }
 
 

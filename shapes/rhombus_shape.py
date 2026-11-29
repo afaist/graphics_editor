@@ -27,7 +27,12 @@ from .base_shape import BaseShape, HandleType, ShapeType
 
 
 class RhombusShape(BaseShape):
-    """Ромб, заданный центром и полу-диагоналями dx и dy."""
+    """Ромб, заданный центром, стороной и углом.
+
+    Ромб хранит внутренние параметры dx/dy (полу-диагонали) для совместимости
+    с существующими файлами проектов, но публичный интерфейс использует
+    side_a (длина стороны) и angle_deg (меньший угол в градусах).
+    """
 
     def __init__(
         self,
@@ -60,6 +65,50 @@ class RhombusShape(BaseShape):
 
         super().__init__(pen_color, pen_width, brush_color, selected)
         self._vertices: list[QPointF] = []
+        self._rebuild_vertices()
+
+    # ------------------------------------------------------------------
+    # Свойства: сторона и угол (вычисляются из dx/dy)
+    # ------------------------------------------------------------------
+
+    @property
+    def side_a(self) -> float:
+        """Длина стороны ромба."""
+        return math.sqrt(self._dx**2 + self._dy**2)
+
+    @side_a.setter
+    def side_a(self, value: float) -> None:
+        """Установить длину стороны, сохраняя угол."""
+        if value <= 0:
+            return
+        current_angle_rad = math.atan2(self._dy, self._dx)
+        self._dx = value * math.cos(current_angle_rad)
+        self._dy = value * math.sin(current_angle_rad)
+        self._rebuild_vertices()
+
+    @property
+    def angle_deg(self) -> float:
+        """Меньший угол ромба в градусах.
+
+        Вычисляется из отношения полу-диагоналей:
+        angle = 2 * atan2(dy, dx) — угол при левой/правой вершине.
+        """
+        angle_rad = 2.0 * math.atan2(self._dy, self._dx)
+        angle = math.degrees(angle_rad)
+        # Гарантируем, что возвращаем меньший угол (0..90]
+        if angle > 90.0:
+            angle = 180.0 - angle
+        return max(angle, 0.1)
+
+    @angle_deg.setter
+    def angle_deg(self, value: float) -> None:
+        """Установить меньший угол, сохраняя длину стороны."""
+        if value <= 0 or value > 90.0:
+            return
+        current_side = self.side_a
+        angle_rad = math.radians(value / 2.0)
+        self._dx = current_side * math.cos(angle_rad)
+        self._dy = current_side * math.sin(angle_rad)
         self._rebuild_vertices()
 
     def _get_shape_type(self) -> ShapeType:
@@ -276,14 +325,47 @@ class RhombusShape(BaseShape):
 
         handle_idx = handle.value - 2
         if 0 <= handle_idx < len(self._vertices):
-            v = self._vertices[handle_idx]
+            # Сохраняем длину стороны при растяжении за вершину
+            current_side = self.side_a
+
+            # Вычисляем новый центр как среднее вершин
             self._center_x = sum(ver.x() for ver in self._vertices) / len(self._vertices)
             self._center_y = sum(ver.y() for ver in self._vertices) / len(self._vertices)
 
+            # Определяем, какую вершину тянем, и вычисляем новый угол
+            v = self._vertices[handle_idx]
             dx = v.x() - self._center_x
             dy = v.y() - self._center_y
-            self._dx = abs(dx)
-            self._dy = abs(dy)
+
+            # Вектор от центра к мыши (направление изменения)
+            mouse_dx = mouse_pos.x() - self._center_x
+            mouse_dy = mouse_pos.y() - self._center_y
+
+            # Вычисляем новый угол на основе позиции мыши
+            # Для ромба с центром в начале координат:
+            # Вершины лежат на осях: A(-dx,0), B(0,-dy), C(dx,0), D(0,dy)
+            # При растяжении за вершину, используем направление мыши
+            # для определения нового соотношения dy/dx, сохраняя сторону
+
+            # Определяем, в каком квадранте оказалась мышь относительно центра
+            # и сопоставляем с вершинами ромба
+            new_dx = abs(mouse_dx)
+            new_dy = abs(mouse_dy)
+
+            if new_dx > 0.01 or new_dy > 0.01:
+                # Сохраняем сторону, меняем угол
+                # new_dx и new_dy задают направление, но сторона фиксирована
+                total = math.sqrt(new_dx**2 + new_dy**2)
+                if total > 0:
+                    # Нормализуем и умножаем на сторону
+                    self._dx = (new_dx / total) * current_side
+                    self._dy = (new_dy / total) * current_side
+                else:
+                    self._dx = abs(dx)
+                    self._dy = abs(dy)
+            else:
+                self._dx = abs(dx)
+                self._dy = abs(dy)
 
             self._rebuild_vertices()
 

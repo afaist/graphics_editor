@@ -29,6 +29,24 @@ class DialogManager:
         self._mw = main_window
 
     # ------------------------------------------------------------------
+    # Вспомогательные методы построения фигур
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _build_rhombus_from_params(params: dict) -> list[tuple[float, float]]:
+        """Построить вершины ромба из стороны и угла."""
+        side_a = params.get("side_a", 120)
+        angle_deg = params.get("angle_deg", 60)
+        # Конвертируем сторону и угол в полу-диагонали
+        angle_rad = math.radians(angle_deg / 2.0)
+        dx = side_a * math.cos(angle_rad)
+        dy = side_a * math.sin(angle_rad)
+        # Сохраняем для kwargs_fn
+        params["_dx"] = dx
+        params["_dy"] = dy
+        return RhombusShape.build(dx, dy)
+
+    # ------------------------------------------------------------------
     # Оркестрация диалогов
     # ------------------------------------------------------------------
 
@@ -221,15 +239,16 @@ class DialogManager:
                 },
             ),
             ToolType.RHOMBUS: (
-                lambda p: RhombusShape.build(p.get("side_a", 100), p.get("side_b", 75)),
+                lambda p: self._build_rhombus_from_params(p),
                 4,
                 None,
                 lambda p: {
-                    "dx": p.get("side_a", 100),
-                    "dy": p.get("side_b", 75),
+                    "dx": p.get("_dx", 100),
+                    "dy": p.get("_dy", 75),
                     "show_heights": p.get("show_heights", False),
                     "show_diagonals": p.get("show_diagonals", False),
                     "height_from_vertex": p.get("height_from_vertex", -1),
+                    "bisector_vertex_index": p.get("bisector_vertex_index", -1),
                 },
             ),
         }

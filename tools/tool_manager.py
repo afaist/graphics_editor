@@ -583,8 +583,13 @@ class ToolManager(QObject):
             return None
 
         params = dialog.get_params()
-        dx = params["side_a"] / 2
-        dy = params["side_b"] / 2
+        side_a = params["side_a"]
+        angle_deg = params["angle_deg"]
+
+        # Конвертируем сторону и угол в полу-диагонали
+        angle_rad = math.radians(angle_deg / 2.0)
+        dx = side_a * math.cos(angle_rad)
+        dy = side_a * math.sin(angle_rad)
 
         from shapes.rhombus_shape import RhombusShape
 
@@ -601,6 +606,7 @@ class ToolManager(QObject):
             show_heights=params.get("show_heights", False),
             show_diagonals=params.get("show_diagonals", False),
             height_from_vertex=params.get("height_from_vertex", -1),
+            bisector_vertex_index=params.get("bisector_vertex_index", -1),
         )
 
         self._clear_temp()
