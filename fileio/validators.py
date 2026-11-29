@@ -68,6 +68,14 @@ SHAPE_REQUIRED_FIELDS: dict[str, list[str]] = {
     "trapezoid": ["vertices", "pen_color", "pen_width", "trapezoid_type"],
     # Угол
     "angle": ["vertex", "side_a", "side_b", "angle_deg", "pen_color", "pen_width"],
+    # Центральный угол
+    "angle_central": [
+        "center",
+        "radius",
+        "angle_deg",
+        "pen_color",
+        "pen_width",
+    ],
     # График
     "graph": [
         "x",
@@ -338,6 +346,28 @@ def validate_shape_data(shape_data: dict[str, Any], index: int = -1) -> str | No
                 return "Поле 'angle_deg' должно быть числом"
             if val <= 0 or val > 360:
                 return "Поле 'angle_deg' должно быть в диапазоне 0..360"
+
+    # Валидация параметров центрального угла
+    if shape_type == "angle_central":
+        if "center" in shape_data:
+            center = shape_data["center"]
+            if not isinstance(center, dict):
+                return "Поле 'center' должно быть объектом {x, y}"
+            if "x" not in center or "y" not in center:
+                return "Поле 'center' должно содержать 'x' и 'y'"
+            for coord in ("x", "y"):
+                if not isinstance(center[coord], (int, float)):
+                    return f"Поле 'center'.{coord} должно быть числом"
+        if "radius" in shape_data:
+            val = shape_data["radius"]
+            if not isinstance(val, (int, float)) or val <= 0:
+                return "Поле 'radius' должно быть положительным числом"
+        if "angle_deg" in shape_data:
+            val = shape_data["angle_deg"]
+            if not isinstance(val, (int, float)):
+                return "Поле 'angle_deg' должно быть числом"
+            if val < 0 or val >= 360:
+                return "Поле 'angle_deg' должно быть в диапазоне 0..359"
 
     # Валидация параметров дуги (arc)
     if shape_type == "arc":
