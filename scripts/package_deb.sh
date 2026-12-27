@@ -24,6 +24,7 @@ echo "  Arch      : ${ARCH}"
 # --- Структура пакета ---
 mkdir -p "${CONTROL_DIR}"
 
+mkdir -p "${PACKAGE_DIR}/usr/bin"
 mkdir -p "${PACKAGE_DIR}/usr/share/applications"
 mkdir -p "${PACKAGE_DIR}/usr/share/icons/hicolor/scalable/apps"
 mkdir -p "${PACKAGE_DIR}/usr/share/graphics-editor"
