@@ -99,7 +99,7 @@ export LINUXDEPLOY_LIBRARY_PATH="${HOME}/.linuxdeploy/plugins"
 
 # Копируем wrapper-скрипт как AppRun (точка входа AppImage)
 # Wrapper устанавливает GIO_USE_VFS=local ДО запуска приложения
-cp "${SCRIPT_DIR}/../scripts/appimage_wrapper.sh" "${STAGING_DIR}/AppRun"
+cp "${SCRIPT_DIR}/appimage_wrapper.sh" "${STAGING_DIR}/AppRun"
 chmod +x "${STAGING_DIR}/AppRun"
 
 # Указываем linuxdeploy использовать AppRun как entry point

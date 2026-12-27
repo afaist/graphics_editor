@@ -7,4 +7,4 @@ export GIO_USE_VFS=local
 export GIO_EXTRA_MODULES=""
 
 # Запускаем приложение
-exec "$APPDIR/usr/bin/graphics_editor" "$@"
+exec "$APPDIR/usr/bin/graphics_editor_app" "$@"

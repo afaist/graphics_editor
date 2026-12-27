@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 
-def download_dejavu_fonts(output_dir: str = "assets/fonts/dejavu"):
+def download_dejavu_fonts(output_dir: str = "fonts/dejavu"):
     """Downloads and extracts DejaVu TTF fonts."""
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
