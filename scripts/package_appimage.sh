@@ -4,137 +4,126 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${REPO_ROOT}"
 
 BUILD_DIR="${1:?Usage: $0 <build_dir> <output_dir> [version]}"
 OUTPUT_DIR="${2:?Usage: $0 <build_dir> <output_dir> [version]}"
 VERSION="${3:-1.0.0}"
 
+# Убираем префикс 'v', если он есть (v1.0.1 → 1.0.1)
+VERSION="${VERSION#v}"
+if [[ ! "${VERSION}" =~ ^[0-9A-Za-z.+~]+$ ]]; then
+    echo "Ошибка: некорректная версия '${VERSION}'" >&2
+    exit 1
+fi
+
 APP_NAME="graphics_editor"
-APPIMAGE_ARCH="x86_64"
+ARCH="x86_64"
+
+TMP_DIR="$(mktemp -d)"
+STAGING_DIR="$(mktemp -d)"
+cleanup() { rm -rf "${TMP_DIR}" "${STAGING_DIR}"; }
+trap cleanup EXIT
 
 echo "=== Сборка AppImage ==="
 echo "  Build dir : ${BUILD_DIR}"
 echo "  Output dir: ${OUTPUT_DIR}"
 echo "  Version   : ${VERSION}"
+echo "  Arch      : ${ARCH}"
 
-# --- Скачиваем linuxdeploy и плагин ---
-LINUXDEPLOY_URL="https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${APPIMAGE_ARCH}.AppImage"
-LINUXDEPLOY_PLUGIN_URL="https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-${APPIMAGE_ARCH}.AppImage"
+# --- Проверка входных файлов ---
+for f in \
+    "${BUILD_DIR}/${APP_NAME}" \
+    "graphics_editor.desktop" \
+    "icons/${APP_NAME}.svg" \
+    "${SCRIPT_DIR}/appimage_wrapper.sh"; do
+    if [ ! -e "${f}" ]; then
+        echo "Ошибка: не найден файл '${f}' (запускайте из корня репозитория)" >&2
+        exit 1
+    fi
+done
 
-LINUXDEPLOY_BIN="$(mktemp -d)/linuxdeploy.AppImage"
-LINUXDEPLOY_PLUGIN="$(mktemp -d)/linuxdeploy-plugin-appimage.AppImage"
+mkdir -p "${OUTPUT_DIR}"
 
-chmod a+rX "$(dirname "${LINUXDEPLOY_BIN}")"
-chmod a+rX "$(dirname "${LINUXDEPLOY_PLUGIN}")"
-
+# --- Скачиваем linuxdeploy ---
+# Плагин appimage встроен в официальный linuxdeploy AppImage, отдельно его качать не нужно.
+# Для воспроизводимости CI лучше зафиксировать конкретный релиз вместо continuous
+# и проверять checksum: https://github.com/linuxdeploy/linuxdeploy/releases
+LINUXDEPLOY_BIN="${TMP_DIR}/linuxdeploy-${ARCH}.AppImage"
 echo "[1/4] Скачиваем linuxdeploy..."
-curl -fsSL "${LINUXDEPLOY_URL}" -o "${LINUXDEPLOY_BIN}"
+curl -fsSL "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${ARCH}.AppImage" \
+    -o "${LINUXDEPLOY_BIN}"
 chmod +x "${LINUXDEPLOY_BIN}"
 
-echo "[2/4] Скачиваем плагин appimage..."
-curl -fsSL "${LINUXDEPLOY_PLUGIN_URL}" -o "${LINUXDEPLOY_PLUGIN}"
-chmod +x "${LINUXDEPLOY_PLUGIN}"
-
-# Распаковываем плагин в стандартную директорию linuxdeploy
-PLUGIN_EXTRACT="$(mktemp -d)"
-chmod a+rX "${PLUGIN_EXTRACT}"
-( cd "${PLUGIN_EXTRACT}" && "${LINUXDEPLOY_PLUGIN}" --appimage-extract 2>/dev/null ) || true
-mkdir -p "${HOME}/.linuxdeploy/plugins"
-find "${PLUGIN_EXTRACT}/squashfs-root" -name "libappimage.so" -exec cp {} "${HOME}/.linuxdeploy/plugins/" \; 2>/dev/null || true
-rm -rf "${PLUGIN_EXTRACT}"
-
 # --- Создаём временную структуру AppDir ---
-STAGING_DIR="$(mktemp -d)"
-chmod a+rX "${STAGING_DIR}"
+echo "[2/4] Готовим AppDir..."
 mkdir -p "${STAGING_DIR}/usr/bin"
 mkdir -p "${STAGING_DIR}/usr/share/applications"
 mkdir -p "${STAGING_DIR}/usr/share/icons/hicolor/scalable/apps"
 
-# PyInstaller --onedir создаёт директорию dist/graphics_editor/
-# Внутри неё лежит исполняемый файл graphics_editor
+# PyInstaller --onedir создаёт директорию build_dir/graphics_editor/
 PYINSTALLER_DIR="${BUILD_DIR}/${APP_NAME}"
-
 if [ ! -d "${PYINSTALLER_DIR}" ]; then
-  echo "❌ Ошибка: директория не найдена: ${PYINSTALLER_DIR}" >&2
-  echo "   Проверьте, что PyInstaller собрал приложение:" >&2
-  echo "     python -m PyInstaller --onedir --name ${APP_NAME} main.py" >&2
-  exit 1
+    echo "Ошибка: директория не найдена: ${PYINSTALLER_DIR}" >&2
+    echo "   Проверьте, что PyInstaller собрал приложение:" >&2
+    echo "     python -m PyInstaller --onedir --name ${APP_NAME} main.py" >&2
+    exit 1
 fi
 
-# Копируем всё содержимое PyInstaller-директории в AppDir
 cp -a "${PYINSTALLER_DIR}/." "${STAGING_DIR}/usr/bin/"
 
-# Убедимся, что главный бинарь исполняемый
+# Убедимся, что главный бинарь исполняемый и это валидный ELF
 BIN_DST="${STAGING_DIR}/usr/bin/${APP_NAME}"
-if [ ! -x "${BIN_DST}" ]; then
-  chmod +x "${BIN_DST}"
-fi
-
-# Диагностика: убедимся, что это валидный ELF
-echo "--- Диагностика исполняемого файла ---"
-file "${BIN_DST}"
-head -c 4 "${BIN_DST}" | xxd
+chmod +x "${BIN_DST}"
 if ! file "${BIN_DST}" | grep -q "ELF"; then
-  echo "❌ Ошибка: файл не является валидным ELF-бинарём (неверный заголовок)" >&2
-  exit 1
+    echo "Ошибка: '${BIN_DST}' не является валидным ELF-бинарём" >&2
+    exit 1
 fi
 
-# Desktop файл
 cp "graphics_editor.desktop" "${STAGING_DIR}/usr/share/applications/${APP_NAME}.desktop"
+cp "icons/${APP_NAME}.svg" "${STAGING_DIR}/usr/share/icons/hicolor/scalable/apps/${APP_NAME}.svg"
 
-# Иконка
-cp "icons/graphics_editor.svg" "${STAGING_DIR}/usr/share/icons/hicolor/scalable/apps/${APP_NAME}.svg"
-
-# (Опционально) Если у тебя есть ресурсы (Python-код, шаблоны, конфиги), положи их сюда:
-# mkdir -p "${STAGING_DIR}/opt/graphics_editor"
-# cp -r "${BUILD_DIR}/resources/"* "${STAGING_DIR}/opt/graphics_editor/"
-
-# --- Собираем AppImage ---
-echo "[3/4] Собираем AppImage..."
-
-# appimagetool создаёт .AppImage в текущей директории, поэтому меняем cwd
-pushd "${STAGING_DIR}" > /dev/null
-export LINUXDEPLOY_LIBRARY_PATH="${HOME}/.linuxdeploy/plugins"
-
-# Копируем wrapper-скрипт как AppRun (точка входа AppImage)
-# Wrapper устанавливает GIO_USE_VFS=local ДО запуска приложения
+# Wrapper как AppRun (точка входа): ставит GIO_USE_VFS=local до запуска приложения.
+# Кладём ДО запуска linuxdeploy — он не перетирает существующий AppRun.
 cp "${SCRIPT_DIR}/appimage_wrapper.sh" "${STAGING_DIR}/AppRun"
 chmod +x "${STAGING_DIR}/AppRun"
 
-# Указываем linuxdeploy использовать AppRun как entry point
-"${LINUXDEPLOY_BIN}" \
-  --appdir "${STAGING_DIR}" \
-  -e "${STAGING_DIR}/usr/bin/${APP_NAME}" \
-  -d "${STAGING_DIR}/usr/share/applications/${APP_NAME}.desktop" \
-  -i "${STAGING_DIR}/usr/share/icons/hicolor/scalable/apps/${APP_NAME}.svg" \
-  -o appimage
-popd > /dev/null
+# --- Собираем AppImage ---
+echo "[3/4] Собираем AppImage..."
+(
+    cd "${STAGING_DIR}"
+    export APPIMAGE_EXTRACT_AND_RUN=1      # нужно в Docker/CI без FUSE, вне Docker безвредно
+    export LINUXDEPLOY_OUTPUT_VERSION="${VERSION}"
+    "${LINUXDEPLOY_BIN}" \
+        --appdir "${STAGING_DIR}" \
+        -e "${BIN_DST}" \
+        -d "${STAGING_DIR}/usr/share/applications/${APP_NAME}.desktop" \
+        -i "${STAGING_DIR}/usr/share/icons/hicolor/scalable/apps/${APP_NAME}.svg" \
+        --output appimage
+    # Если linuxdeploy протащит системные библиотеки, дублирующие то, что уже
+    # упаковал PyInstaller в _internal, добавьте:
+    #   --exclude-library "libpython*"
+)
 
 # --- Копируем результат ---
 echo "[4/4] Копируем результат..."
-mkdir -p "${OUTPUT_DIR}"
-
-# AppImage создаётся в STAGING_DIR (из-за pushd выше)
-APPIMAGE_FOUND=0
+APPIMAGE_FILE=""
 for f in "${STAGING_DIR}"/*.AppImage; do
-  [ -f "$f" ] || continue
-  mv "$f" "${OUTPUT_DIR}/${APP_NAME}-${APPIMAGE_ARCH}.AppImage"
-  chmod +x "${OUTPUT_DIR}/${APP_NAME}-${APPIMAGE_ARCH}.AppImage"
-  APPIMAGE_FOUND=1
-  break
+    [ -f "${f}" ] || continue
+    APPIMAGE_FILE="${f}"
+    break
 done
-
-if [ "$APPIMAGE_FOUND" -eq 0 ]; then
-  echo "❌ Ошибка: AppImage не найден в ${STAGING_DIR}" >&2
-  echo "   Проверяем cwd..." >&2
-  ls -la *.AppImage 2>/dev/null || true
-  ls -la "${STAGING_DIR}" >&2
-  exit 1
+if [ -z "${APPIMAGE_FILE}" ]; then
+    echo "Ошибка: AppImage не найден в ${STAGING_DIR}" >&2
+    ls -la "${STAGING_DIR}" >&2 || true
+    exit 1
 fi
 
-# --- Чистим ---
-rm -rf "${STAGING_DIR}" "$(dirname "${LINUXDEPLOY_BIN}")" "$(dirname "${LINUXDEPLOY_PLUGIN}")"
+DEB_OUT="${OUTPUT_DIR}/${APP_NAME}-${VERSION}-${ARCH}.AppImage"
+mv "${APPIMAGE_FILE}" "${DEB_OUT}"
+chmod +x "${DEB_OUT}"
 
-echo "✅ Готово: ${OUTPUT_DIR}/${APP_NAME}-${APPIMAGE_ARCH}.AppImage"
-echo "   Размер: $(du -h "${OUTPUT_DIR}/${APP_NAME}-${APPIMAGE_ARCH}.AppImage" | cut -f1)"
+echo "✅ Готово: ${DEB_OUT}"
+echo "   Размер: $(du -h "${DEB_OUT}" | cut -f1)"
