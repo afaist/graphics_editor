@@ -23,7 +23,7 @@ echo "  Arch      : ${ARCH}"
 
 # --- Структура пакета ---
 mkdir -p "${CONTROL_DIR}"
-mkdir -p "${PACKAGE_DIR}/usr/bin"
+
 mkdir -p "${PACKAGE_DIR}/usr/share/applications"
 mkdir -p "${PACKAGE_DIR}/usr/share/icons/hicolor/scalable/apps"
 mkdir -p "${PACKAGE_DIR}/usr/share/graphics-editor"
@@ -33,7 +33,7 @@ echo "[1/6] Копируем приложение..."
 cp -a "${BUILD_DIR}/graphics_editor" "${PACKAGE_DIR}/usr/share/graphics-editor/"
 
 # Создаём symlink в /usr/bin
-ln -sf "/usr/share/graphics-editor/graphics_editor" "${PACKAGE_DIR}/usr/bin/graphics_editor"
+ln -sf "/usr/share/graphics-editor/graphics_editor/graphics_editor_app" "${PACKAGE_DIR}/usr/bin/graphics_editor"
 
 # --- Копируем app_settings.json ---
 if [ -f "app_settings.json" ]; then
