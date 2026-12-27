@@ -90,8 +90,14 @@ cp "icons/${APP_NAME}.svg" "${STAGING_DIR}/usr/share/icons/hicolor/scalable/apps
 cp "${SCRIPT_DIR}/appimage_wrapper.sh" "${STAGING_DIR}/AppRun"
 chmod +x "${STAGING_DIR}/AppRun"
 
+# Иконка в корне AppDir для .DirIcon (appimagetool ищет PNG/XPM с именем из Icon=)
+cp "icons/${APP_NAME}.svg" "${STAGING_DIR}/${APP_NAME}.svg"
+
 # --- Собираем AppImage ---
 echo "[3/4] Собираем AppImage..."
+# Фиксим права — appimagetool требует минимум 0755 на AppDir
+chmod -R a+rX "${STAGING_DIR}"
+chmod a+rx "${STAGING_DIR}/AppRun"
 (
     cd "${STAGING_DIR}"
     export APPIMAGE_EXTRACT_AND_RUN=1      # нужно в Docker/CI без FUSE, вне Docker безвредно
