@@ -61,7 +61,7 @@ echo "[1/6] Копируем приложение..."
 cp -a "${BUILD_DIR}/graphics_editor" "${PACKAGE_DIR}/usr/share/graphics-editor/"
 
 # Создаём symlink в /usr/bin
-ln -sf "/usr/share/graphics-editor/graphics_editor/graphics_editor_app" \
+ln -sf "/usr/share/graphics-editor/graphics_editor/graphics_editor" \
     "${PACKAGE_DIR}/usr/bin/graphics_editor"
 
 # --- Копируем app_settings.json ---
